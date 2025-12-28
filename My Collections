@@ -1,0 +1,130 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(CollectionApp());
+
+class CollectionApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'My Collections',
+      theme: ThemeData(primarySwatch: Colors.blue),
+      home: CollectionsHomePage(),
+    );
+  }
+}
+
+class CollectionsHomePage extends StatefulWidget {
+  @override
+  _CollectionsHomePageState createState() => _CollectionsHomePageState();
+}
+
+class _CollectionsHomePageState extends State<CollectionsHomePage> with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+
+  final Map<String, List<CollectionItem>> collections = {
+    'Coins': [],
+    'Cards': [],
+    'Others': [],
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: collections.keys.length, vsync: this);
+  }
+
+  void _addItem(String collectionName) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        String itemName = '';
+        String itemDescription = '';
+
+        return AlertDialog(
+          title: Text('Add new item to $collectionName'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                decoration: InputDecoration(labelText: 'Name'),
+                onChanged: (value) => itemName = value,
+              ),
+              TextField(
+                decoration: InputDecoration(labelText: 'Description'),
+                onChanged: (value) => itemDescription = value,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              child: Text('Cancel'),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            ElevatedButton(
+              child: Text('Add'),
+              onPressed: () {
+                if (itemName.isNotEmpty) {
+                  setState(() {
+                    collections[collectionName]!.add(
+                      CollectionItem(name: itemName, description: itemDescription),
+                    );
+                  });
+                }
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildCollectionList(String collectionName) {
+    final items = collections[collectionName]!;
+    return ListView.builder(
+      itemCount: items.length,
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return ListTile(
+          title: Text(item.name),
+          subtitle: Text(item.description),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tabLabels = collections.keys.toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('My Collections'),
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: tabLabels.map((name) => Tab(text: name)).toList(),
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: tabLabels.map((name) => _buildCollectionList(name)).toList(),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          final currentIndex = _tabController.index;
+          final collectionName = tabLabels[currentIndex];
+          _addItem(collectionName);
+        },
+        child: Icon(Icons.add),
+        tooltip: 'Add item',
+      ),
+    );
+  }
+}
+
+class CollectionItem {
+  final String name;
+  final String description;
+
+  CollectionItem({required this.name, required this.description});
+}
